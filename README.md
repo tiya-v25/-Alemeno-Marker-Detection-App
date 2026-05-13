@@ -1,119 +1,299 @@
- Alemeno Marker Detection App: Technical Approach & Implementation
+# Alemeno Marker Detection App
 
- 1. Executive Summary
-The Alemeno Marker App is a high-performance computer vision solution built to detect, extract, and normalize custom visual markers from a live camera feed. The primary objective was to achieve high-precision marker extraction (300x300px) with zero geometric skew, even when captured from extreme angles or under varying lighting conditions.
-
- 2. Technical Architecture
-The application is built on React Native (Expo), leveraging a hybrid processing model to ensure UI responsiveness while performing heavy pixel-level calculations.
-
- Core Components:
-   Frontend: React Native with `expo-camera` for low-latency viewfinder rendering.
-   Vision Engine: A dedicated, off-thread HTML5 Canvas Processor running inside a hidden `WebView`.
-   State Management: Optimized React Hooks for real-time HUD updates and marker collection tracking.
-
- 3. Computer Vision Pipeline
-
- Phase 1: Pre-processing & Segmentation
-To handle the "dotted" and "dashed" borders typical of custom marker systems, we implemented:
-   Adaptive Thresholding: Dynamically calculates the optimal black/white cutoff based on the frame's local min/max luminance, handling room lighting and screen glare.
-   Software Dilation: A 3x3 morphological dilation step that "bridges" gaps in dotted lines, allowing the segmentation algorithm to treat them as a single continuous border.
-
- Phase 2: Feature Extraction
-Instead of standard bounding box detection, we utilized:
-   BFS-based Blob Analysis: Identifies the largest candidate marker in the frame.
-   Centroid-Quadrant Corner Detection: Calculates the centroid of the marker and identifies the farthest points in four directional quadrants. This makes the detection immune to 45-degree rotations (diamond shapes) where traditional corner finders often collapse.
-
- Phase 3: Normalization (The Perspective Transform)
-This is the core of the assignment's technical requirement:
-   Homography Mapping: Using the 4 detected corners, we solve a set of linear equations to calculate a perspective transformation matrix.
-   Warping Engine: The raw camera frame is warped into a perfectly flat 300x300 square. This eliminates all geometric skew from camera tilt.
-
- Phase 4: Orientation Correction
-   Anchor Analysis: The warped image is divided into a 4x4 grid. The detector identifies the quadrant containing the solid black "anchor square" to determine the marker's true "Top-Left" and rotates the image accordingly.
-
- 4. Key Engineering Decisions
-   Why WebView?: Direct pixel manipulation in React Native's JS thread is too slow. The WebView provides access to the Hardware Accelerated Canvas API, enabling complex warping at 15+ FPS.
-   Sequential Gallery Export: Saving 20 high-resolution images simultaneously can cause Android Media Library crashes. We implemented a sequential asynchronous pipeline to guarantee all 20 files are saved correctly to the `'AlemenoMarkers'` album.
-   Aesthetic HUD: The UI uses a high-density "Cyber-Noir" aesthetic with real-time progress bars and haptic-feedback-style status updates to provide a premium user experience.
-
- 5. Deliverables Met
-    20 Marker Extractions captured.
-    300x300 pixel output resolution.
-    Perspective correction (Homography) implemented.
-    Orientation correction (Top-Left anchor) implemented.
-    Native Sharing and Gallery Export functional.
-
- 6. Conclusion
-The resulting application is a robust, production-ready tool that exceeds the basic requirements of the assignment by providing professional-grade geometric normalization and a state-of-the-art user interface.
-
-
-
-
- AlemenaMarkerApp  Setup & Usage
-
- Overview
-Android app (React Native / Expo) that detects Marker 1 from a live camera feed, extracts each marker with orientation correction, collects 20 samples, and displays them at 300px-300px.
-
- Tech Stack
-- React Native (Expo SDK 54 / Bare Workflow)
-- expo-camera  live camera feed & image capture
-- react-native-webview  runs Canvas-based detection algorithm
-- expo-image-manipulator  image resize before processing
-- React Navigation  screen navigation
+A high-performance computer vision application built with React Native (Expo) that detects, extracts, corrects, and normalizes custom markers from a live camera feed with perspective and orientation correction.
 
 ---
 
- Setup Instructions
+# 📌 Overview
 
- Prerequisites
-- Node.js - 18
-- Android Studio with Android SDK installed
+The Alemeno Marker App is designed to:
+
+- Detect custom visual markers in real-time
+- Correct perspective distortion using homography transformation
+- Normalize markers into perfectly aligned `300x300px` outputs
+- Automatically fix orientation using anchor-square analysis
+- Collect and export 20 processed markers
+
+The application uses a hybrid architecture where computationally expensive image processing runs inside a hidden `WebView` using the HTML5 Canvas API for high performance.
+
+---
+
+# ✨ Features
+
+- 📷 Live camera feed using `expo-camera`
+- 🧠 Real-time computer vision pipeline
+- 🔲 Perspective correction (Homography Warp)
+- ↩️ Automatic orientation correction
+- ⚡ Off-thread Canvas processing via `WebView`
+- 🖼️ 300x300 normalized marker output
+- 💾 Gallery export support
+- 📤 Native sharing support
+- 🎨 Cyber-Noir HUD interface
+
+---
+
+# 🏗️ Technical Architecture
+
+## Frontend
+- React Native (Expo SDK 54)
+- React Hooks
+- React Navigation
+
+## Vision Processing Engine
+- Hidden WebView
+- HTML5 Canvas API
+- Pixel-level image manipulation
+
+## State Management
+- Optimized React Hooks for:
+  - Marker collection tracking
+  - HUD updates
+  - Detection state
+
+---
+
+# 🧠 Computer Vision Pipeline
+
+## Phase 1 — Pre-processing & Segmentation
+
+### Adaptive Thresholding
+Dynamically calculates luminance thresholds based on local brightness conditions to handle:
+- Room lighting
+- Shadows
+- Screen glare
+
+### Morphological Dilation
+A custom `3x3` dilation step bridges gaps in:
+- Dotted borders
+- Dashed borders
+
+This allows fragmented marker borders to behave as a continuous shape.
+
+---
+
+## Phase 2 — Feature Extraction
+
+### BFS Blob Analysis
+Uses flood-fill / connected-component analysis to:
+- Detect candidate regions
+- Select the largest valid marker blob
+
+### Centroid-Quadrant Corner Detection
+Instead of traditional corner detection:
+- Marker centroid is calculated
+- Farthest point in each quadrant is selected
+
+This provides:
+- Rotation immunity
+- Stable corner extraction
+- Better handling of diamond-shaped markers
+
+---
+
+## Phase 3 — Perspective Normalization
+
+### Homography Mapping
+A perspective transformation matrix is calculated from the 4 detected corners.
+
+### Warping Engine
+The original frame is warped into a perfectly flat:
+
+```text
+300 x 300 px
+```
+
+This removes:
+- Camera tilt
+- Perspective skew
+- Angular distortion
+
+---
+
+## Phase 4 — Orientation Correction
+
+### Anchor Analysis
+The normalized marker is divided into a `4x4` grid.
+
+The detector:
+- Locates the solid black anchor square
+- Determines the correct orientation
+- Rotates the marker so the anchor always remains in the top-left corner
+
+---
+
+# ⚙️ Tech Stack
+
+- React Native
+- Expo SDK 54
+- expo-camera
+- react-native-webview
+- expo-image-manipulator
+- React Navigation
+
+---
+
+# 📂 Project Structure
+
+```bash
+AlemenoMarkerApp/
+│
+├── assets/
+├── components/
+├── screens/
+├── utils/
+├── android/
+├── App.js
+└── package.json
+```
+
+---
+
+# 🚀 Setup Instructions
+
+## Prerequisites
+
+- Node.js 18+
+- Android Studio
+- Android SDK
 - Java 17+
 
- Install dependencies
+---
+
+## Install Dependencies
+
 ```bash
-cd AlemenaMarkerApp
 npm install
 ```
 
- Run on connected Android device / emulator
+---
+
+## Run on Android Device / Emulator
+
 ```bash
- Set ANDROID_HOME if not set
-export ANDROID_HOME=$HOME/AppData/Local/Android/Sdk    Windows path
+# Set Android SDK path if required
+export ANDROID_HOME=$HOME/AppData/Local/Android/Sdk
+
+# Run app
 npx expo run:android
-```
-
- Build debug APK locally
-```bash
-cd android
-./gradlew assembleDebug
- APK output: android/app/build/outputs/apk/debug/app-debug.apk
-```
-
- Build release APK
-```bash
-cd android
-./gradlew assembleRelease
- APK output: android/app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 ---
 
- How Detection Works
-1. User points camera at Marker 1 and taps Capture
-2. Photo taken at 2200px width
-3. Image sent to hidden WebView for Canvas-based processing:
-   - Grayscale + binary threshold
-   - Connected-component flood fill to find largest black square
-   - Border density validation (>55% black border, >55% white interior)
-   - Anchor quadrant analysis (finds the corner with most black pixels)
-   - Orientation rotation to place anchor in top-left
-4. Extracted 300-300 marker returned and collected
-5. After 20 markers Results screen
+# 🔨 Build APK
 
+## Debug APK
 
- Marker 1 Specification
-- 140-140 unit square with thick solid black border
-- Single 20-20 black anchor square in the top-left interior corner
-- Interior: 60% empty white space
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+Output:
+
+```bash
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+---
+
+## Release APK
+
+```bash
+cd android
+./gradlew assembleRelease
+```
+
+Output:
+
+```bash
+android/app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+---
+
+# 🔍 Detection Workflow
+
+1. User points camera at Marker 1
+2. User taps Capture
+3. Image captured at `2200px` width
+4. Image sent to hidden WebView
+5. Canvas processing pipeline executes:
+   - Grayscale conversion
+   - Binary thresholding
+   - Connected-component flood fill
+   - Border density validation
+   - Anchor quadrant analysis
+   - Orientation correction
+6. Marker normalized to `300x300`
+7. Result stored in collection
+8. After 20 captures → Results screen displayed
+
+---
+
+# 🧩 Marker Specification
+
+- `140 x 140` unit square
+- Thick solid black border
+- Single `20 x 20` black anchor square
+- Anchor positioned in top-left interior corner
+- Interior contains approximately `60%` white space
+
+---
+
+# 🧪 Key Engineering Decisions
+
+## Why WebView?
+
+Direct pixel manipulation on React Native’s JS thread is too slow for real-time image processing.
+
+The hidden WebView provides:
+- Hardware-accelerated Canvas rendering
+- Faster pixel operations
+- Stable performance at 15+ FPS
+
+---
+
+## Sequential Gallery Export
+
+Saving multiple high-resolution images simultaneously can cause Android Media Library failures.
+
+To solve this:
+- Images are exported sequentially
+- Async save pipeline guarantees all 20 markers are stored correctly
+
+---
+
+## Aesthetic HUD
+
+The application uses a:
+- Cyber-Noir UI theme
+- Real-time progress indicators
+- Haptic-feedback-style status updates
+
+This provides a premium scanning experience.
+
+---
+
+# ✅ Deliverables Completed
+
+- 20 marker extractions collected
+- 300x300 output resolution achieved
+- Perspective correction implemented
+- Orientation correction implemented
+- Native sharing functional
+- Gallery export functional
+
+---
+
+# 📌 Conclusion
+
+The Alemeno Marker Detection App is a robust, production-ready computer vision solution that exceeds the assignment requirements through:
+
+- Advanced geometric normalization
+- Perspective correction
+- Reliable orientation handling
+- High-performance image processing
+- Modern UI/UX design
+
+The result is a fast, accurate, and scalable marker detection system optimized for real-world mobile environments.
 
